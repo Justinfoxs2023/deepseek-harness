@@ -6,8 +6,6 @@ import {
   estimateContent, estimateMessage, estimateStructuralBlock, estimateSystemMessage, estimateToolsTokens,
 } from '../src/estimate.ts'
 
-const SYSTEM_PLUGIN = '@deepseek-ai/dsh-system-prompt'
-
 describe('token estimation density', () => {
   it('charges one token per wide character', () => {
     expect(estimateContent([{ type: 'text', text: '自动续跑按规则停止' }])).toBe(9 + 4)
@@ -38,11 +36,11 @@ describe('token estimation density', () => {
   })
 
   it('prices a system message as wide-aware text', () => {
-    expect(estimateSystemMessage(createSystemMessage('中文提示', SYSTEM_PLUGIN))).toBe(4 + 4)
+    expect(estimateSystemMessage(createSystemMessage('中文提示'))).toBe(4 + 4)
   })
 
   it('prices a system message with no content as zero', () => {
-    expect(estimateSystemMessage(createSystemMessage('', SYSTEM_PLUGIN))).toBe(0)
+    expect(estimateSystemMessage(createSystemMessage(''))).toBe(0)
   })
 
   it('prices tool schemas under the wide-aware density', () => {
