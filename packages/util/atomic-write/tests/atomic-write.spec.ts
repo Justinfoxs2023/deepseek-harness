@@ -304,6 +304,26 @@ describe('withFileLock', () => {
     expect(await readdir(dir)).toEqual([])
   })
 
+  it('takes over a lock whose holder exited and whose takeover claim was left behind', async () => {
+    probeExited()
+    const dir = await scratch()
+    const target = join(dir, 'document')
+    const lockPath = `${target}.lock`
+    const holder = record(EXITED_PID)
+    await writeFile(lockPath, holder)
+    // A process that died during its own takeover leaves the claim behind; the
+    // lock's holder is gone too, and the claim must not keep every later
+    // contender out until someone deletes the files by hand.
+    await writeFile(
+      `${lockPath}.takeover-${createHash('sha256').update(holder).digest('hex').slice(0, 16)}`,
+      record(EXITED_PID),
+    )
+
+    await expect(withFileLock(target, async () => await readFile(lockPath, 'utf8'), { waitMs: 0 }))
+      .resolves.toBe(record(process.pid))
+    expect(await readdir(dir)).toEqual([])
+  })
+
   // Windows reissues an exited PID almost at once, so the real probe runs on POSIX only.
   it.skipIf(process.platform === 'win32')('takes over the lock of a process that really exited', async () => {
     const dir = await scratch()
@@ -427,7 +447,8 @@ describe('withFileLock', () => {
     const held = record(EXITED_PID)
     await writeFile(`${target}.lock`, held)
     const claim = `${target}.lock.takeover-${createHash('sha256').update(held).digest('hex').slice(0, 16)}`
-    await writeFile(claim, '1\n')
+    // A live contender owns the claim, so this one leaves the lock to it.
+    await writeFile(claim, record(process.pid))
 
     await expect(withFileLock(target, async () => {}, { waitMs: 50 })).rejects.toThrow(/timed out waiting for the writer lock/)
     expect(await readFile(`${target}.lock`, 'utf8')).toBe(held)
