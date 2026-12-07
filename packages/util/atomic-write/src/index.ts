@@ -152,14 +152,7 @@ async function takeOverExitedLock(lockPath: string): Promise<boolean> {
   const record = await readLockRecord(lockPath)
   if (record === undefined || !holderExited(record)) return false
   const claim = `${lockPath}.takeover-${createHash('sha256').update(record).digest('hex').slice(0, 16)}`
-  try {
-    await writeFile(claim, `${process.pid}\n`, { mode: 0o600, flag: 'wx' })
-  } catch (error) {
-    // Another contender owns the claim for this record, or Windows still deletes the claim it released.
-    const code = (error as NodeJS.ErrnoException).code
-    if (code === 'EEXIST' || code === 'EPERM') return false
-    throw error
-  }
+  if (!await claimTakeover(claim)) return false
   try {
     if (await readLockRecord(lockPath) !== record || !holderExited(record)) return false
     try {
@@ -175,6 +168,45 @@ async function takeOverExitedLock(lockPath: string): Promise<boolean> {
       // A claim left behind names a record that is no longer the lock, so it blocks no later takeover.
       void error
     })
+  }
+}
+
+/**
+ * Take the claim file that serializes the takeover of one lock record.
+ *
+ * A claim left behind by a process that died during its own takeover would
+ * otherwise block every later takeover of that record for as long as the file
+ * exists: the lock's holder is gone, but the claim keeps every contender out,
+ * so the write that needs the lock times out until someone deletes the files
+ * by hand. A claim whose owner has also exited therefore yields to the first
+ * live contender, exactly as the lock itself does.
+ * @param claim - claim file path derived from the lock record.
+ * @returns Whether this caller owns the claim.
+ */
+async function claimTakeover(claim: string): Promise<boolean> {
+  try {
+    await writeFile(claim, `${process.pid}\n`, { mode: 0o600, flag: 'wx' })
+    return true
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code !== 'EEXIST' && code !== 'EPERM') throw error
+  }
+  const owner = await readLockRecord(claim)
+  if (owner === undefined || !holderExited(owner)) return false
+  try {
+    await rm(claim, { force: true })
+  } catch (error) {
+    // Windows can refuse the removal while other software briefly holds the file; the next attempt retries.
+    void error
+    return false
+  }
+  try {
+    await writeFile(claim, `${process.pid}\n`, { mode: 0o600, flag: 'wx' })
+    return true
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'EEXIST' || code === 'EPERM') return false
+    throw error
   }
 }
 

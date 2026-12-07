@@ -135,8 +135,22 @@ const EXCEEDS_MODEL_CONTEXT = new RegExp(
 )
 
 /**
- * Recognize the context-overflow wording used by OpenAI-compatible providers
- * and library adapters. Adapters pass all available provider code, type, and
+ * A gateway that refuses an oversized request names the refused body and the
+ * window it exceeds. The subject is the body or the payload, and the object is
+ * a window that is either bare or qualified by the model, the context, or
+ * "effective"; a rate-limit window is excluded because its qualifier would
+ * have to sit directly before "window".
+ */
+const GATEWAY_WINDOW_REFUSAL = new RegExp(
+  String.raw`\b(?:body|payload)\b[^.]{0,80}\bexceeds?\b[^.]{0,40}\bwindow\b`
+  + String.raw`|\bexceeds?\s+(?:the\s+)?(?:effective\s+)?(?:model(?:'s)?\s+|context\s+)?window\b`,
+  'i',
+)
+
+/**
+ * Recognize the context-overflow wording used by OpenAI-compatible providers,
+ * library adapters, and the gateways that refuse an oversized request before it
+ * reaches the provider. Adapters pass all available provider code, type, and
  * message text so both thrown and in-band delivery styles share one classifier.
  * @param detail - provider error code/type/message text joined into one string.
  * @returns true when the detail identifies a request exceeding the model context window.
@@ -147,6 +161,7 @@ export function isContextWindowExceededError(detail: string): boolean {
     || TOO_LARGE_FOR_CONTEXT.test(detail)
     || /\b(?:input|prompt|request)\s+(?:is\s+)?too\s+(?:long|large)\s+for\s+(?:this|the)\s+model\b/i.test(detail)
     || EXCEEDS_MODEL_CONTEXT.test(detail)
+    || GATEWAY_WINDOW_REFUSAL.test(detail)
 }
 
 /**
