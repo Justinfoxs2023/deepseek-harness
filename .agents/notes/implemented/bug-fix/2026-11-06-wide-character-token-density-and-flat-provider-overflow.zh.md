@@ -49,4 +49,4 @@ DeepSeek 适配器只从包裹的 `error` 对象读取提供方错误字段。�
 
 恢复路径现在会记录它为什么保留提供方错误，把静默失败变成宿主日志里可诊断的失败。以平铺响应体作答的提供方与网关会被识别；两种形态都不使用的提供方仍回退到 HTTP 状态码。
 
-已归档的[调用后压缩压力与上下文溢出恢复记录](../../archived/architecture/2026-07-10-after-call-compaction-pressure-and-overflow-recovery.md)拥有本记录所扩展的恢复决策，活跃的[已路由模型上下文与压缩策略记录](../architecture/2026-07-20-routed-model-context-and-compaction-policy.zh.md)拥有这些计量所驱动的压力触发条件。
+已归档的[调用后压缩压力与上下文溢出恢复记录](../../archived/architecture/2026-07-10-after-call-compaction-pressure-and-overflow-recovery.md)拥有本记录所扩展的恢复决策，活跃的[已路由模型上下文与压缩策略记录](../../archived/architecture/2026-07-20-routed-model-context-and-compaction-policy.md)拥有这些计量所驱动的压力触发条件。
