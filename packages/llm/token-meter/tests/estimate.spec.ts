@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSystemMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import { canonicalHeader } from '@deepseek-ai/dsh-session'
+import { canonicalHeader } from '@deepseek-ai/dsh-session-store'
 import {
   estimateContent, estimateMessage, estimateStructuralBlock, estimateSystemMessage, estimateToolsTokens,
 } from '../src/estimate.ts'
