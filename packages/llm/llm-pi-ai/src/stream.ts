@@ -86,6 +86,11 @@ function classifyPiAiError(message: string, status?: number, rawStopReason?: str
   if (/\b413\b/.test(statusSource) || /failed to buffer the request body:\s*length limit exceeded|payload too large|request body too large/i.test(message)) return 'INVALID_REQUEST'
   if (/\b400\b/.test(statusSource) || /invalid.?request/i.test(message)) return 'INVALID_REQUEST'
   if (/\b5\d\d\b/.test(statusSource)) return 'SERVER'
+  // A provider that answers a 5xx with a body and no status code ("Internal
+  // server error. Please retry your request.") leaves only the wording. It is
+  // a transient provider failure, and the retry whitelist omits PI_AI_ERROR, so
+  // reading it as one ends the turn instead of retrying it.
+  if (status === undefined && /\binternal server error\b|\bserver error\b/i.test(message)) return 'SERVER'
   // pi-ai renders this gateway wording with or without its error code, depending on the stream event that carried it.
   if (status === undefined && /upstream.?sse.?stream.?failed/i.test(message)) return 'TRANSPORT'
   // Gemini ends a generation with this stop for a transient failure on its side, which pi-ai

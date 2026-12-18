@@ -131,6 +131,18 @@ describe('LlmRuntime', () => {
     expect(isContextWindowExceededError('invalid input: temperature exceeds maximum allowed value')).toBe(false)
     expect(isContextWindowExceededError('input exceeds maximum allowed value')).toBe(false)
     expect(isContextWindowExceededError('context window size must be positive')).toBe(false)
+    expect(isContextWindowExceededError('rate limit exceeded: the rate limit window resets in 60s')).toBe(false)
+  })
+
+  it('recognizes a gateway refusal of a body that exceeds the model window', () => {
+    expect(isContextWindowExceededError(
+      'egress window fuse: outbound body measures ~1,738,694 tokens (messages ~173,130 · tools[] ~113,348) '
+      + 'vs the effective model window 1,048,576; the body ITSELF exceeds the window, so the send was stopped '
+      + 'at the egress fuse instead of being forwarded.',
+    )).toBe(true)
+    expect(isContextWindowExceededError('the payload exceeds the model window')).toBe(true)
+    expect(isContextWindowExceededError('request exceeds the context window')).toBe(true)
+    expect(isContextWindowExceededError('body exceeds the window')).toBe(true)
   })
 
   it('distinguishes exhausted account quota from transient rate limiting', () => {
